@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Apita aí</title>
+<meta name="claude:search" content="Joguinho de treino para árbitro de futsal. Cada lance passa animado numa quadra azul e a pessoa decide a marcação (segue, tiro livre direto, indireto, pênalti ou inverte a bola) e depois o cartão (nenhum, amarelo ou vermelho). Depois mostra o instante decisivo em câmera lenta, o motivo e o sinal do árbitro. Tem lances de pivô, goleiro, lateral, faltas e cartões, mais uma cola das regras. Quiz de arbitragem, simulador de juiz.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1a40);--ink:light-dark(#0b2250,#eef3ff);--soft:light-dark(#e6eefc,#152c62);--mut:light-dark(#4a5d86,#a9bbe2);--go:#ff6a3d;--goink:#1c0a02;--ok:light-dark(#0a6b41,#5fe0a5);--no:light-dark(#c01225,#ff8b93);--court:#1c5bd0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.num{font-family:"Saira Condensed",Impact,sans-serif}
+h1,h2,h3,p{margin:0}
+button{font-size:19px;font-weight:700;border:0;border-radius:8px;min-height:48px;padding:8px 14px;background:var(--soft);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{background:var(--go);color:var(--goink)}
+[hidden]{display:none!important}
+canvas{display:block;width:100%;height:100%}
+.wrap{max-width:760px;margin:auto;padding:18px 16px max(20px,env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#home .pic{height:min(46vh,380px);min-height:250px;position:relative;background:var(--court)}
+#home h1{position:absolute;left:max(16px,calc(50% - 364px));top:14px;color:#fff;font-size:clamp(46px,13vw,68px);font-weight:800;line-height:.92}
+#home .big{width:100%;min-height:62px;font-size:26px;margin:14px 0 10px}
+#cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cats button{text-align:left;padding:11px 14px 12px;font-size:21px;line-height:1.1}
+#cats button:last-child:nth-child(odd){grid-column:1/-1}
+#cats small{display:block;font:500 14px/1.35 Saira,sans-serif;color:var(--mut);margin-top:3px}
+#cats i{display:block;height:6px;border-radius:3px;background:light-dark(#c5d5f3,#2a4684);margin-top:9px;overflow:hidden}
+#cats b{display:block;height:100%;background:var(--court)}
+:root[data-theme=dark] #cats b{background:#6fa0ff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tog{display:flex;align-items:center;gap:12px;margin-top:14px;min-height:48px;cursor:pointer}
+.tog input{appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:light-dark(#b8c8e8,#32508f);position:relative;margin:0;cursor:pointer}
+.tog input::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tog input:checked{background:var(--go)}.tog input:checked::after{left:26px}
+.tog input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+</style>
+<main id="home">
+ <div class="pic"><canvas id="hero" role="img" aria-label="Árbitro apitando um lance de pivô na quadra de futsal"></canvas><h1>Apita aí</h1></div>
+ <div class="wrap">
+  <p>O lance passa e você decide a marcação e o cartão. Depois ele volta em câmera lenta no instante que define a falta.</p>
+  <button class="big go" id="start">Apitar 10 lances</button>
+  <div id="cats"></div>
+  <div class="row"><button id="errei">Só os que errei</button><button id="vercola">Cola das regras</button></div>
+  <label class="tog"><input type="checkbox" id="pressa"><span><b>Apito rápido</b><br>4 segundos pra decidir depois do lance</span></label>
+ </div>
+</main>
+
+<style>
+#play{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 16px;background:#0b2c6e;color:#fff}
+#bar .num{font-size:20px;font-weight:700;flex:1}
+#bar button{background:none;color:#fff;font-size:17px;min-height:44px;padding:4px 10px}
+#stage{flex:1 1 0;min-height:210px;position:relative;background:var(--court)}
+#stage canvas{position:absolute;inset:0}
+#tag{position:absolute;left:10px;top:10px;background:#fff;color:#0b2250;font:700 16px/1 "Saira Condensed",sans-serif;padding:6px 9px;border-radius:5px}
+#tempo{position:absolute;left:0;bottom:0;height:7px;background:var(--go);width:0}
+#ctl{flex:none;max-height:66%;overflow-y:auto;width:100%;max-width:760px;margin:auto;padding:10px 14px max(12px,env(safe-area-inset-bottom))}
+#cap{font-weight:500;line-height:1.35;margin-bottom:9px}
+.rep{display:flex;gap:8px;margin-bottom:8px}.rep button{flex:1;font-size:17px;min-height:44px}
+#ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ans button{background:var(--court);color:#fff;font-size:21px;line-height:1.05;padding:8px 6px;min-height:56px}
+#ans small{display:block;font:500 13px/1.25 Saira,sans-serif;color:#e4edff;margin-top:2px}
+#ans button:last-child{grid-column:1/-1}
+#perg{font:800 25px/1.1 "Saira Condensed",sans-serif;margin-bottom:10px}
+#cts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#cts button{display:grid;justify-items:center;align-content:center;gap:8px;min-height:122px;font-size:20px;line-height:1.05;padding:10px 4px;background:var(--soft)}
+.ct{display:inline-block;width:38px;height:52px;border-radius:5px;border:2px solid var(--ink)}
+.ct.amarelo{background:#ffd21a}.ct.vermelho{background:#ef3340}.ct.nenhum{border-style:dashed}
+#troca{width:100%;margin-top:8px;font-size:17px;min-height:44px;background:none;text-decoration:underline}
+#cd{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--soft);line-height:1.4}
+#cd .ct{width:32px;height:44px}
+#ver .top{display:grid;grid-template-columns:74px 1fr;gap:12px;align-items:center}
+#sinal{width:74px;height:92px;border-radius:8px;background:var(--court)}
+#ver h2{font-size:27px;line-height:1.05;font-weight:800}
+#res{font-weight:600}
+#ver .ok{color:var(--ok)}#ver .no{color:var(--no)}
+#ver .why{margin-top:10px;line-height:1.45}
+#ver dl{margin:10px 0 0;display:grid;gap:7px;line-height:1.4}
+#ver dt{font-weight:600;display:inline}#ver dd{display:inline;margin:0}
+#ver .foot{position:sticky;bottom:0;background:var(--bg);display:grid;grid-template-columns:1fr 1.5fr;gap:8px;padding:10px 0 4px}
+@media(min-width:900px){#play{display:grid;grid-template:auto 1fr/1fr 400px}#bar{grid-column:1/-1}#ctl{max-height:none;margin:0;padding:22px}}
+@media(max-height:600px) and (max-width:899px){#ans button{min-height:48px;font-size:19px}#ans small{display:none}#stage{min-height:170px}}
+</style>
+<main id="play" hidden>
+ <div id="bar"><span class="num" id="pos"></span><button id="som" aria-pressed="true">Som ligado</button><button id="sair">Sair</button></div>
+ <div id="stage"><canvas id="cv" role="img" aria-label="Lance animado"></canvas><span id="tag"></span><div id="tempo"></div></div>
+ <div id="ctl">
+  <div id="ask"><p id="cap"></p><div class="rep"><button id="again">Ver de novo</button><button id="slow">Câmera lenta</button></div><div id="ans"></div><div id="passo2" hidden><p id="perg"></p><div id="cts"><button data-ct="nenhum"><span class="ct nenhum"></span>Sem cartão</button><button data-ct="amarelo"><span class="ct amarelo"></span>Amarelo</button><button data-ct="vermelho"><span class="ct vermelho"></span>Vermelho</button></div><button id="troca">Trocar a marcação</button></div></div>
+  <div id="ver" hidden aria-live="polite"><div class="top"><canvas id="sinal" aria-hidden="true"></canvas><div><p id="res"></p><h2 id="tit"></h2></div></div><p class="why" id="why"></p><div id="cd"><span class="ct" id="cdi"></span><span><b id="cdt"></b> <span id="cdw"></span></span></div><dl id="mais"></dl><div class="foot"><button id="rever">Rever</button><button class="go" id="next">Próximo lance</button></div></div>
+ </div>
+</main>
+
+<style>
+#fim .pt{background:var(--court);color:#fff;padding:26px 16px 22px;text-align:center}
+#fim .pt .num{font-size:88px;font-weight:800;line-height:.9}
+#fim .pt p{font-size:19px;margin-top:8px}
+#lista{list-style:none;margin:12px 0 18px;padding:0}
+#lista li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--soft);line-height:1.3}
+#lista small{display:block;font-size:14px;color:var(--mut)}
+#fim h2,#cola h2{font-size:28px;line-height:1.1;font-weight:800}
+</style>
+<main id="fim" hidden><div class="pt"><div class="num" id="nota"></div><p id="parc" style="font-weight:600"></p><p id="frase"></p></div><div class="wrap"><h2 id="lt"></h2><ul id="lista"></ul><button class="go" id="mais10" style="width:100%">Jogar de novo</button><div class="row"><button id="fcola">Cola das regras</button><button id="fhome">Início</button></div></div></main>
+
+<style>
+#cola header{background:var(--court);color:#fff;padding:10px 16px 18px}
+#cola header div{max-width:728px;margin:auto}
+#cola header button{background:#fff;color:#0b2250;margin-bottom:12px}
+#cola h1{font-size:42px;line-height:1.05;font-weight:800}
+#cola section{padding:22px 0 4px}
+#cola ul{margin:8px 0 0;padding-left:20px}#cola li{margin:6px 0}
+.sin{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:start}
+.sin canvas{width:84px;height:104px;border-radius:8px;background:var(--court)}
+.fal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0 8px}
+.fal b{display:grid;place-items:center;height:52px;border-radius:6px;background:var(--soft);font:800 26px "Saira Condensed",sans-serif}
+.fal b:last-child{background:var(--go);color:var(--goink)}
+.cart{display:grid;grid-template-columns:34px 1fr;gap:10px 14px;align-items:center;margin-top:12px}
+.cart i{width:34px;height:46px;border-radius:4px;border:2px solid var(--ink)}
+#cola a{color:inherit}
+</style>
+<main id="cola" hidden><header><div><button id="volta">Voltar</button><h1>Cola das regras</h1></div></header><div class="wrap" style="padding-top:0">
+ <section><h2>Na dúvida, três perguntas</h2><ul><li><b>Quem foi pra cima de quem?</b> Quem estava parado com a posição ganha não faz a carga.</li><li><b>O contato mudou o lance?</b> Encostar é do jogo. Deslocar, segurar, derrubar ou chutar é falta.</li><li><b>Ele podia jogar a bola?</b> Bola longe e jogador só no corpo do outro, desconfia.</li></ul></section>
+ <section class="sin"><canvas data-s="sinDireto"></canvas><div><h2>Tiro livre direto</h2><p>Braço na horizontal, pro lado do ataque. Conta como falta acumulada.</p></div></section>
+ <ul><li>Empurrar, segurar, chutar, derrubar, golpear, saltar ou dar tranco de forma imprudente</li><li>Bloquear o adversário com contato</li><li>Mão deliberada, ou braço que aumenta o corpo sem ser natural do movimento</li><li>Dentro da área de quem defende, vira pênalti</li></ul>
+ <section class="sin"><canvas data-s="sinIndireto"></canvas><div><h2>Tiro livre indireto</h2><p>Braço pra cima até outro jogador tocar. Não conta no acúmulo.</p></div></section>
+ <ul><li>Jogo perigoso sem contato, como pé alto perto do rosto</li><li>Obstruir sem contato, com a bola longe</li><li>Atrapalhar o goleiro na hora de soltar a bola</li><li>Goleiro com mais de 4 segundos na própria quadra, com a mão ou com o pé</li><li>Goleiro que toca de novo na própria quadra, em devolução do companheiro, sem ninguém do outro time ter tocado</li><li>Goleiro que pega com a mão um recuo com o pé ou um lateral do companheiro</li><li>Cobrador que toca duas vezes seguidas</li><li>Arremesso de meta que passou dos 4 segundos</li><li>Simulação, reclamação e outras infrações sem contato que param o jogo</li></ul>
+ <section class="sin"><canvas data-s="sinInverte"></canvas><div><h2>Inverte a bola</h2><p>Erro de cobrança que só passa a bola pro outro time.</p></div></section>
+ <ul><li>Lateral com a bola rolando, fora do lugar ou depois de 4 segundos: lateral do outro time</li><li>Escanteio depois de 4 segundos: arremesso de meta</li><li>Bola no teto: lateral contra quem tocou por último</li><li>Gol direto de lateral não vale: arremesso de meta</li><li>Gol direto de escanteio e de saída de bola vale, na meta adversária</li><li>Distância do adversário: 5 metros no lateral, no escanteio e na falta</li></ul>
+ <section><h2>Faltas acumuladas, por tempo</h2><div class="fal"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b></div><p>Só as de tiro livre direto contam, e zeram no intervalo. Da sexta em diante é tiro livre direto sem barreira, da marca de 10 metros ou do lugar da falta, se foi mais perto do gol. Pênalti não entra na conta.</p></section>
+ <section><h2>Que cartão dar na falta</h2><div class="cart"><i style="background:var(--bg);border-style:dashed"></i><span><b>Imprudente:</b> faltou cuidado. Só a falta.</span><i style="background:#ffd21a"></i><span><b>Temerário:</b> ignorou o risco pro adversário. Amarelo.</span><i style="background:#ef3340"></i><span><b>Força excessiva:</b> pôs o adversário em risco. Vermelho.</span></div></section>
+ <section><h2>Outros amarelos</h2><ul><li>Parar um ataque promissor com falta ou com a mão</li><li>Simular, reclamar com palavra ou gesto</li><li>Retardar o reinício, chutar a bola pra longe</li><li>Não respeitar a distância na cobrança</li><li>Entrar ou sair da quadra fora das regras de substituição</li><li>Insistir em fazer falta</li><li>Tirar a camisa ou provocar na comemoração</li></ul></section>
+ <section><h2>Outros vermelhos</h2><ul><li>Tirar um gol ou uma chance clara de gol com a mão ou com falta</li><li>Goleiro que para com a mão, fora da área, bola que ia pro gol</li><li>Agressão, com ou sem bola, cuspir ou morder</li><li>Ofender com palavra ou gesto</li><li>Segundo amarelo</li></ul><p style="margin-top:8px">O expulso não volta. O time joga com um a menos por 2 minutos de bola rolando, ou até levar um gol enquanto tiver menos jogadores que o outro. Depois entra um reserva.</p><p style="margin-top:8px"><b>Pênalti alivia o cartão</b> quando o defensor tentou jogar a bola: chance clara de gol cai pra amarelo, e ataque promissor fica sem cartão. Se só segurou, puxou ou empurrou, não alivia.</p></section>
+ <section><h2>Combina com teu colega antes</h2><ul><li>Um em cada lateral, um mais perto da bola e o outro de olho no pivô e no goleiro</li><li>Quem anota as faltas acumuladas e os cartões, e quem conta os 4 segundos</li><li>O que vale como teto, e se vão flexibilizar alguma regra. Avisem os dois times antes de começar</li></ul></section>
+ <section><h2>De onde saíram as regras</h2><p style="margin-top:8px"><a href="https://the-aiff.com/media/uploads/2025/09/Futsal-Laws-of-the-Game-2025-2026_EN.pdf">Regras do Futsal FIFA 2025-26</a> (em inglês) e <a href="https://lnfoficial.com.br/media/2025/02/Livro-de-Regras-2025-CBFS.pdf">Livro de Regras CBFS 2025</a>. O regulamento da competição pode mudar algum ponto.</p></section>
+</div></main>
+
+<script src="lances.js"></script>
+<script src="motor.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), CAT={pivo:'Pivô',goleiro:'Goleiro',lateral:'Lateral e reposição',falta:'Faltas e mão',cartao:'Cartão'};
+const ANS={direto:['Tiro livre direto','falta com contato ou mão','sinDireto'],indireto:['Tiro livre indireto','sem contato, goleiro','sinIndireto'],penalti:['Pênalti','direta, dentro da área','sinPenalti'],inverte:['Inverte a bola','erro de cobrança, bola do outro','sinInverte'],segue:['Segue o jogo','não foi nada, ou vantagem','sinSegue']};
+const CN={nenhum:'sem cartão',amarelo:'amarelo',vermelho:'vermelho'}, COR={amarelo:'#ffd21a',vermelho:'#ef3340'};
+const by=Object.fromEntries(LANCES.map(l=>[l.id,l])), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let st={}; try{ st=JSON.parse(localStorage.getItem('apita1')||'{}')||{}; }catch(e){} st.h=st.h||{}; if(st.som==null) st.som=true;
+const save=()=>{ try{ localStorage.setItem('apita1',JSON.stringify(st)); }catch(e){} };
+let G={v:'home',q:[],i:0,r:[],mode:'mix',back:'home'};
+let sc=null,t=0,spd=1,phase='play',hold=0,limit=0,last=0;
+
+const fit=c=>{ const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); return [g,r.width,r.height]; };
+
+const HERO={T:6,cam:[-8.35,4.7,0,.86],pl:[{t:'A',n:9,p:[[0,-9.5,-.5]],f:-1,s:[[0,'shield']]},{t:'D',n:4,p:[[0,-9.02,-.46]],f:-1,s:[[0,'press']],ik:[{l:'aN',a:0,b:9,to:[0,'waist'],grab:.12}]},{t:'R',n:2,p:[[0,-7.1,.55]],f:-1,s:[[0,'apito'],[1.4,'sinDireto',.3],[4.6,'apito',.35]]}],ball:[[0,'p0',.36]]};
+const SIG={}; function signal(c,k){ const [g,w,h]=fit(c); if(!w) return; const S=SIG[k]=SIG[k]||{T:1,pl:[{t:'R',n:2,p:[[0,0,0]],f:1,cor:COR[k],s:[[0,COR[k]?'cartao':k]]}],ball:[[0,9,9]]}; prep(S); const s=skel(S,0,0),z=h/2.75; g.clearRect(0,0,w,h); body(g,q=>[w*.4+q[0]*z,h*.93-q[1]*z],s,S.pl[0],z); }
+
+function show(v){ G.v=v; for(const i of ['home','play','fim','cola']) $(i).hidden=i!==v; scrollTo(0,0); if(v==='home') home(); if(v==='cola') document.querySelectorAll('[data-s]').forEach(c=>signal(c,c.dataset.s)); }
+const wrong=()=>LANCES.filter(l=>st.h[l.id]&&!st.h[l.id].u);
+function home(){ $('cats').innerHTML=Object.keys(CAT).map(k=>{ const a=LANCES.filter(l=>l.cat===k),ok=a.filter(l=>st.h[l.id]?.u).length; return `<button data-c="${k}">${CAT[k]}<small>${ok} de ${a.length} acertados</small><i><b style="width:${ok/a.length*100}%"></b></i></button>`; }).join(''); const n=wrong().length; $('errei').textContent=n?`Só os que errei (${n})`:'Só os que errei'; $('errei').disabled=!n; $('errei').style.opacity=n?1:.55; $('pressa').checked=!!st.p; }
+
+function pick(mode){ let a=mode==='errei'?wrong():mode==='mix'?LANCES:LANCES.filter(l=>l.cat===mode);
+ return a.map(l=>{ const h=st.h[l.id],w=!h?3:h.u?1:4; return [Math.pow(Math.random(),1/w),l.id]; }).sort((x,y)=>y[0]-x[0]).slice(0,mode==='mix'?10:14).map(x=>x[1]).sort(()=>Math.random()-.5); }
+function begin(mode){ const q=pick(mode); if(!q.length) return show('home'); G={...G,mode,q,i:0,r:[]}; show('play'); load(); }
+function load(){ sc=by[G.q[G.i]]; prep(sc); phase='play'; t=0; spd=1; limit=0; $('pos').textContent=`${G.i+1} de ${G.q.length} · ${G.r.filter(x=>x.ok).length} certos`; $('tag').textContent=CAT[sc.cat]; $('tag').hidden=!!sc.ceil; $('cap').textContent=sc.cap; $('ask').hidden=false; $('ver').hidden=true; G.m=null; step(!!sc.so); $('tempo').style.width=0; $('ctl').scrollTop=0; if(calm){ spd=.6; } }
+
+let sig=[],sigT=0;
+let ac; function whistle(){ if(!st.som) return; try{ ac=ac||new (window.AudioContext||webkitAudioContext)(); ac.resume(); const n=ac.currentTime,g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(); g.connect(ac.destination); g.gain.setValueAtTime(0,n); g.gain.linearRampToValueAtTime(.09,n+.02); g.gain.setValueAtTime(.09,n+.28); g.gain.linearRampToValueAtTime(0,n+.36); l.frequency.value=38; lg.gain.value=170; l.connect(lg); for(const f of [2850,3080]){ const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=f; lg.connect(o.frequency); o.connect(g); o.start(n); o.stop(n+.4); } l.start(n); l.stop(n+.4); }catch(e){} }
+
+function step(c){ $('ans').hidden=c; $('passo2').hidden=!c; $('troca').hidden=!!sc.so; if(c) $('perg').textContent=sc.so?'Cabe cartão?':`${ANS[G.m][0]}. E o cartão?`; }
+function answer(k){ if(phase!=='play'||G.v!=='play'||G.m||sc.so) return; if(k==='direto'||k==='indireto'||k==='penalti'){ whistle(); G.m=k; limit=limit?.001:0; step(true); $('ctl').scrollTop=0; return; } if(k==='inverte') whistle(); close(k,null); }
+function card(c){ if(phase!=='play'||G.v!=='play'||!(G.m||sc.so)) return; close(G.m,c); }
+function close(k,c){ const mk=sc.so?null:k===sc.ans, cd=sc.ct?c===sc.ct:(c&&c!=='nenhum'?false:null), ok=mk!==false&&cd!==false; G.r[G.i]={id:sc.id,k,c,mk,cd,ok}; const h=st.h[sc.id]||{n:0,c:0}; h.n++; if(ok) h.c++; h.u=ok?1:0; st.h[sc.id]=h; save(); verdict(); }
+function verdict(){ const r=G.r[G.i],a=ANS[sc.ans]; phase='rev'; t=Math.max(0,sc.tk-1.1); hold=0; $('tempo').style.width=0;
+ $('pos').textContent=`${G.i+1} de ${G.q.length} · ${G.r.filter(x=>x&&x.ok).length} certos`;
+ $('ask').hidden=true; $('ver').hidden=false; $('ctl').scrollTop=0;
+ $('res').className=r.ok?'ok':'no'; const cn=sc.ct?CN[sc.ct]:'';
+ $('res').textContent=sc.so?(r.ok?`Certo: ${cn}`:(r.c?`Você deu ${CN[r.c]}. `:'Tempo esgotado. ')+`Era ${cn}`):r.ok?`Certo: ${a[0].toLowerCase()}${cn?', '+cn:''}`:r.mk?`Marcação certa. ${r.c?'No cartão você deu '+CN[r.c]:'Faltou o cartão'} e era ${cn}`:(r.k?`Você marcou ${ANS[r.k][0].toLowerCase()}. `:'Tempo esgotado. ')+`Era ${a[0].toLowerCase()}${cn?', '+cn:''}`;
+ $('cd').hidden=!sc.ct; if(sc.ct){ $('cdi').className='ct '+sc.ct; $('cdt').textContent=sc.ct==='nenhum'?'Sem cartão.':sc.ct==='amarelo'?'Cartão amarelo.':'Cartão vermelho.'; $('cdw').textContent=sc.cw; }
+ sig=[a&&a[2],COR[sc.ct]&&sc.ct].filter(Boolean); if(!sig.length) sig=['stand']; sigT=0;
+ $('tit').textContent=sc.tit; $('why').textContent=sc.why;
+ const m=[['Pra onde olhar',sc.olho]]; if(sc.pra) m.push([sc.ans==='inverte'?'Bola fica com o':'Quem cobra',sc.pra.toLowerCase()+(sc.ans==='direto'?', e soma uma falta acumulada pro outro time':'')]); if(sc.det) m.push(['Detalhe',sc.det]);
+ $('mais').replaceChildren(...m.map(([d,x])=>{ const e=document.createElement('div'),A=document.createElement('dt'),Z=document.createElement('dd'); A.textContent=d+': '; Z.textContent=x; e.append(A,Z); return e; }));
+ $('next').textContent=G.i+1<G.q.length?'Próximo lance':'Ver resultado'; signal($('sinal'),sig[0]); }
+function next(){ if(phase!=='rev') return; if(G.i+1<G.q.length){ G.i++; load(); } else end(); }
+function end(){ show('fim'); phase='off'; const ok=G.r.filter(x=>x.ok).length,n=G.q.length,p=ok/n; $('nota').textContent=`${ok}/${n}`; const M=G.r.filter(x=>x.mk!==null),K=G.r.filter(x=>by[x.id].ct); $('parc').textContent=[M.length?`Marcação ${M.filter(x=>x.mk).length} de ${M.length}`:'',K.length?`Cartão ${K.filter(x=>x.cd).length} de ${K.length}`:''].filter(Boolean).join('  |  '); $('frase').textContent=p===1?'Todos certos. Liga o apito rápido e vai de novo.':p>=.7?'Boa. Revê os que escaparam aqui embaixo.':'Revê os lances abaixo e repete, eles voltam mais vezes.'; const e=G.r.filter(x=>!x.ok); $('lt').textContent=e.length?'Pra rever':'';
+ $('lista').innerHTML=e.map(x=>`<li><span>${by[x.id].tit}<small>${[ANS[by[x.id].ans]?.[0].toLowerCase(),CN[by[x.id].ct]].filter(Boolean).join(', ')}</small></span><button data-r="${x.id}">Rever</button></li>`).join(''); }
+
+$('ans').innerHTML=Object.keys(ANS).map(k=>`<button data-k="${k}">${ANS[k][0]}<small>${ANS[k][1]}</small></button>`).join('');
+$('ans').onclick=e=>{ const b=e.target.closest('[data-k]'); if(b) answer(b.dataset.k); };
+$('cats').onclick=e=>{ const b=e.target.closest('[data-c]'); if(b) begin(b.dataset.c); };
+$('lista').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b){ G.q=[b.dataset.r]; G.i=0; G.r=[]; show('play'); load(); } };
+$('cts').onclick=e=>{ const b=e.target.closest('[data-ct]'); if(b) card(b.dataset.ct); }; $('troca').onclick=()=>{ G.m=null; step(false); };
+$('start').onclick=()=>begin('mix'); $('errei').onclick=()=>begin('errei'); $('mais10').onclick=()=>begin(G.mode==='errei'&&!wrong().length?'mix':G.mode);
+$('vercola').onclick=()=>{G.back='home';show('cola');}; $('fcola').onclick=()=>{G.back='fim';show('cola');}; $('volta').onclick=()=>show(G.back); $('fhome').onclick=()=>show('home'); $('sair').onclick=()=>show('home');
+$('again').onclick=()=>{ t=0; spd=1; }; $('slow').onclick=()=>{ t=0; spd=.35; }; $('rever').onclick=()=>{ t=Math.max(0,sc.tk-1.1); hold=0; }; $('next').onclick=next;
+$('pressa').onchange=e=>{ st.p=e.target.checked; save(); };
+const som=()=>{ $('som').textContent=st.som?'Som ligado':'Som desligado'; $('som').setAttribute('aria-pressed',!!st.som); }; som(); $('som').onclick=()=>{ st.som=!st.som; save(); som(); };
+addEventListener('keydown',e=>{ if(G.v!=='play') return; const i=+e.key; if(phase!=='play'||!i) return; if(G.m||sc.so){ if(i<=3) card(Object.keys(CN)[i-1]); } else if(i<=5) answer(Object.keys(ANS)[i-1]); });
+
+function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last)/1000||0); last=now;
+ if(G.v==='home'){ t=calm?2:(t+dt)%6; const [g,w,h]=fit($('hero')); if(w){ const n=w>h*1.7; HERO.cam[1]=n?5.6:4.3; HERO.cam[0]=n?-8.9:-8.3; frame(g,w,h,HERO,t); } return; }
+ if(G.v!=='play'||!sc) return; const [g,w,h]=fit($('cv')); if(!w) return;
+ if(phase==='play'){ t=Math.min(sc.T,t+dt*spd); frame(g,w,h,sc,t); if(st.p&&(t>=sc.T||limit)){ limit+=dt; $('tempo').style.width=Math.max(0,100-limit*25)+'%'; if(limit>=4) close(G.m,null); } }
+ else { sigT+=dt; if(sig.length>1) signal($('sinal'),sig[Math.floor(sigT/1.6)%2]); let ring=0,zoom=ss((t-(sc.tk-1.1))/.8); if(t<sc.tk) t=Math.min(sc.tk,t+dt*.45); else if(hold<2.6){ hold+=dt; ring=cl(hold/.3); } else { t+=dt*.6; zoom=1-ss((t-sc.tk)/.8); if(t>Math.min(sc.T,sc.tk+1.3)){ t=Math.max(0,sc.tk-1.1); hold=0; } } frame(g,w,h,sc,t,{ring,zoom}); } }
+
+window.claude?.hot?.snapshot?.(()=>({G:{...G,m0:G.m},phase}));
+const boot=d=>{ if(d?.G?.q?.length&&d.G.v==='play'&&d.G.q.every(i=>by[i])){ G=d.G; show('play'); load(); if(d.phase==='rev'&&G.r[G.i]) verdict(); else if(d.G.m0){ G.m=d.G.m0; step(true); } } else show('home'); requestAnimationFrame(loop); };
+if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+window.apita={G:()=>G,sc:()=>sc,set:x=>{t=x}};
+}
+</script>
+</body></html>
