@@ -37,7 +37,8 @@ canvas{display:block;width:100%;height:100%}
 .tog input{appearance:none;flex:none;width:52px;height:30px;border-radius:15px;background:light-dark(#b8c8e8,#32508f);position:relative;margin:0;cursor:pointer}
 .tog input::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .tog input:checked{background:var(--go)}.tog input:checked::after{left:26px}
-#lev{margin-top:12px}#lev summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline}
+#sinc{margin-top:14px;font-size:15px;color:var(--mut)}
+#lev{margin-top:4px}#lev summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline}
 #lev p{font-size:15px;color:var(--mut)}#lev textarea{width:100%;margin-top:8px;padding:10px;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--soft);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}#levmsg{margin-top:8px}
 .tog input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 </style>
@@ -49,8 +50,9 @@ canvas{display:block;width:100%;height:100%}
   <div id="cats"></div>
   <div class="row"><button id="errei">Só os que errei</button><button id="vercola">Cola das regras</button></div>
   <label class="tog"><input type="checkbox" id="pressa"><span><b>Apito rápido</b><br>4 segundos pra decidir depois do lance</span></label>
+  <p id="sinc" role="status"></p>
   <details id="lev"><summary>Levar progresso pra outro lugar</summary>
-   <p>O progresso fica salvo neste navegador. Pra continuar em outro aparelho ou outro link, copia o código aqui e cola lá.</p>
+   <p>Copia o código aqui e cola no outro aparelho ou no outro link do jogo.</p>
    <textarea id="cod" rows="3" aria-label="Código do progresso" spellcheck="false" autocapitalize="off"></textarea>
    <div class="row"><button id="copia">Copiar meu código</button><button id="cola1">Usar código colado</button></div><p id="levmsg" role="status"></p>
   </details>
@@ -155,6 +157,16 @@ const CN={nenhum:'sem cartão',amarelo:'amarelo',vermelho:'vermelho'}, COR={amar
 const by=Object.fromEntries(LANCES.map(l=>[l.id,l])), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let st={}; try{ st=JSON.parse(localStorage.getItem('apita1')||'{}')||{}; }catch(e){} st.h=st.h||{}; if(st.som==null) st.som=true;
 const save=()=>{ try{ localStorage.setItem('apita1',JSON.stringify(st)); }catch(e){} };
+/* Sincronia: dentro do Claude o progresso vai pra área privada da conta de quem joga; fora dele fica só no navegador. */
+const melhor=(a,b)=>!b||(a.t||0)>(b.t||0)||((a.t||0)===(b.t||0)&&((a.u||0)>(b.u||0)||(a.u||0)===(b.u||0)&&(a.n||0)>(b.n||0)));
+let doc=null,pronto=false,indo=false,denovo=false; const diz=x=>{ $('sinc').textContent=x; };
+const NUVEM='Progresso salvo na tua conta do Claude. Vale no celular e no computador.', AQUI='Progresso salvo neste navegador.', FALHA='Sem conexão com tua conta agora. Continua salvo neste aparelho.';
+async function push(){ if(!pronto) return; if(indo){ denovo=true; return; } indo=true; try{ do{ denovo=false; await doc.set({h:JSON.parse(JSON.stringify(st.h))}); }while(denovo); diz(NUVEM); }catch(e){ diz(FALHA); } indo=false; }
+async function liga(){ if(!self.claude?.use){ diz(AQUI); return; } diz('Buscando teu progresso na conta do Claude.'); const t=setTimeout(()=>diz(FALHA),10000);
+ try{ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=user&&await user.id(); if(!db||!id){ clearTimeout(t); diz(AQUI); return; }
+  doc=db.doc('data/users/'+id+'/progresso');
+  doc.onSnapshot(s=>{ if(s.metadata.fromCache) return; clearTimeout(t); pronto=true; const R=(s.exists&&s.data().h)||{}; let mudou=false; for(const i in R) if(by[i]&&(!st.h[i]||melhor(R[i],st.h[i]))){ st.h[i]={...R[i]}; mudou=true; } if(mudou){ save(); if(G.v==='home') home(); } if(Object.keys(st.h).some(i=>melhor(st.h[i],R[i]))) push(); else diz(NUVEM); },()=>{ clearTimeout(t); pronto=false; diz(FALHA); });
+ }catch(e){ clearTimeout(t); diz(FALHA); } }
 let G={v:'home',q:[],i:0,r:[],mode:'mix',back:'home'};
 let sc=null,t=0,spd=1,phase='play',hold=0,limit=0,last=0;
 
@@ -178,7 +190,7 @@ let ac; function whistle(){ if(!st.som) return; try{ ac=ac||new (window.AudioCon
 function step(c){ $('ans').hidden=c; $('passo2').hidden=!c; $('troca').hidden=!!sc.so; if(c) $('perg').textContent=sc.so?'Cabe cartão?':`${ANS[G.m][0]}. E o cartão?`; }
 function answer(k){ if(phase!=='play'||G.v!=='play'||G.m||sc.so) return; if(k==='direto'||k==='indireto'||k==='penalti'){ whistle(); G.m=k; limit=limit?.001:0; step(true); $('ctl').scrollTop=0; return; } if(k==='inverte') whistle(); close(k,null); }
 function card(c){ if(phase!=='play'||G.v!=='play'||!(G.m||sc.so)) return; close(G.m,c); }
-function close(k,c){ const mk=sc.so?null:k===sc.ans, cd=sc.ct?c===sc.ct:(c&&c!=='nenhum'?false:null), ok=mk!==false&&cd!==false; G.r[G.i]={id:sc.id,k,c,mk,cd,ok}; const h=st.h[sc.id]||{n:0,c:0}; h.n++; if(ok) h.c++; h.u=ok?1:0; st.h[sc.id]=h; save(); verdict(); }
+function close(k,c){ const mk=sc.so?null:k===sc.ans, cd=sc.ct?c===sc.ct:(c&&c!=='nenhum'?false:null), ok=mk!==false&&cd!==false; G.r[G.i]={id:sc.id,k,c,mk,cd,ok}; const h=st.h[sc.id]||{n:0,c:0}; h.n++; if(ok) h.c++; h.u=ok?1:0; h.t=Date.now(); st.h[sc.id]=h; save(); push(); verdict(); }
 function verdict(){ const r=G.r[G.i],a=ANS[sc.ans]; phase='rev'; t=Math.max(0,sc.tk-1.1); hold=0; $('tempo').style.width=0;
  $('pos').textContent=`${G.i+1} de ${G.q.length} · ${G.r.filter(x=>x&&x.ok).length} certos`;
  $('ask').hidden=true; $('ver').hidden=false; $('ctl').scrollTop=0;
@@ -204,7 +216,7 @@ $('vercola').onclick=()=>{G.back='home';show('cola');}; $('fcola').onclick=()=>{
 $('again').onclick=()=>{ t=0; spd=1; }; $('slow').onclick=()=>{ t=0; spd=.35; }; $('rever').onclick=()=>{ t=Math.max(0,sc.tk-1.1); hold=0; }; $('next').onclick=next;
 const codigo=()=>'APITA1:'+Object.keys(st.h).filter(i=>by[i]).map(i=>i+(st.h[i].u?'+':'-')).join('');
 $('copia').onclick=async()=>{ const c=$('cod'); if(!Object.keys(st.h).length){ $('levmsg').textContent='Ainda não tem progresso salvo aqui.'; return; } c.value=codigo(); try{ await navigator.clipboard.writeText(c.value); $('levmsg').textContent='Código copiado. Cola no outro lugar e toca em Usar código colado.'; }catch(e){ c.focus(); c.select(); $('levmsg').textContent='Seleciona o código acima e copia.'; } };
-$('cola1').onclick=()=>{ const v=$('cod').value.trim(),a=v.startsWith('APITA1:')?[...v.slice(7).matchAll(/([a-z]+\d+)([+-])/g)].filter(m=>by[m[1]]):[]; if(!a.length){ $('levmsg').textContent='Esse código não serve. Confere se copiou inteiro.'; return; } for(const [,i,u] of a){ const h=st.h[i]||{n:1,c:0}; if(u==='+'||!st.h[i]) h.u=u==='+'?1:0; st.h[i]=h; } save(); home(); $('levmsg').textContent=`Pronto, ${a.length} lances recuperados.`; };
+$('cola1').onclick=()=>{ const v=$('cod').value.trim(),a=v.startsWith('APITA1:')?[...v.slice(7).matchAll(/([a-z]+\d+)([+-])/g)].filter(m=>by[m[1]]):[]; if(!a.length){ $('levmsg').textContent='Esse código não serve. Confere se copiou inteiro.'; return; } for(const [,i,u] of a){ const h=st.h[i]||{n:1,c:0}; if(u==='+'||!st.h[i]) h.u=u==='+'?1:0; st.h[i]=h; } save(); push(); home(); $('levmsg').textContent=`Pronto, ${a.length} lances recuperados.`; };
 $('pressa').onchange=e=>{ st.p=e.target.checked; save(); };
 const som=()=>{ $('som').textContent=st.som?'Som ligado':'Som desligado'; $('som').setAttribute('aria-pressed',!!st.som); }; som(); $('som').onclick=()=>{ st.som=!st.som; save(); som(); };
 addEventListener('keydown',e=>{ if(G.v!=='play') return; const i=+e.key; if(phase!=='play'||!i) return; if(G.m||sc.so){ if(i<=3) card(Object.keys(CN)[i-1]); } else if(i<=5) answer(Object.keys(ANS)[i-1]); });
@@ -218,6 +230,7 @@ function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last
 window.claude?.hot?.snapshot?.(()=>({G:{...G,m0:G.m},phase}));
 const boot=d=>{ if(d?.G?.q?.length&&d.G.v==='play'&&d.G.q.every(i=>by[i])){ G=d.G; show('play'); load(); if(d.phase==='rev'&&G.r[G.i]) verdict(); else if(d.G.m0){ G.m=d.G.m0; step(true); } } else show('home'); requestAnimationFrame(loop); };
 if(window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
+liga();
 window.apita={G:()=>G,sc:()=>sc,set:x=>{t=x}};
 }
 </script>
